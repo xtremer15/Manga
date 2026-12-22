@@ -39,7 +39,14 @@
   const modeLabel = document.getElementById('modeLabel');
   const gridBtn = document.getElementById('gridBtn');
   const installBtn = document.getElementById('installBtn');
+  const giftBtn = document.getElementById('giftBtn');
   const fullscreenBtn = document.getElementById('fullscreenBtn');
+
+  const christmasOverlay = document.getElementById('christmasOverlay');
+  const christmasSnow = document.getElementById('christmasSnow');
+  const christmasSparkles = document.getElementById('christmasSparkles');
+  const giftBoxBtn = document.getElementById('giftBoxBtn');
+  const openGiftBtn = document.getElementById('openGiftBtn');
 
   const pagedStage = document.getElementById('pagedStage');
   const zoomContainer = document.getElementById('zoomContainer');
@@ -525,6 +532,13 @@
 
   // Keyboard Navigation
   window.addEventListener('keydown', (e) => {
+    if (christmasOverlay && !christmasOverlay.classList.contains('hidden')) {
+      if (e.key === 'Enter' || e.key === ' ' || e.key === 'Escape') {
+        e.preventDefault();
+        unwrapChristmasGift();
+      }
+      return;
+    }
     if (!drawerBackdrop.classList.contains('hidden')) {
       if (e.key === 'Escape') closeDrawer();
       return;
@@ -616,10 +630,90 @@
     offlineStatus.textContent = 'Deschis local. Publică folderul pe HTTPS (ex: GitHub Pages / Netlify) pentru instalare pe telefon.';
   }
 
+  // Christmas Gift Intro Animation
+  const CHRISTMAS_SEEN_KEY = 'dse_christmas_seen';
+  let snowBuilt = false;
+  let isUnwrapping = false;
+
+  function buildSnowflakes() {
+    if (snowBuilt || !christmasSnow) return;
+    const frag = document.createDocumentFragment();
+    const count = 34;
+    for (let i = 0; i < count; i++) {
+      const flake = document.createElement('span');
+      flake.className = 'snowflake';
+      const size = 3 + Math.random() * 5;
+      flake.style.width = `${size}px`;
+      flake.style.height = `${size}px`;
+      flake.style.left = `${Math.random() * 100}%`;
+      flake.style.opacity = String(0.35 + Math.random() * 0.55);
+      flake.style.setProperty('--drift', `${(Math.random() * 44 - 22).toFixed(1)}px`);
+      flake.style.animationDuration = `${6 + Math.random() * 7}s`;
+      flake.style.animationDelay = `${-Math.random() * 10}s`;
+      frag.appendChild(flake);
+    }
+    christmasSnow.appendChild(frag);
+    snowBuilt = true;
+  }
+
+  function spawnSparkles() {
+    if (!christmasSparkles) return;
+    christmasSparkles.innerHTML = '';
+    const colors = ['#f6d365', '#fff4cc', '#e5a93c', '#ff6b6b', '#ffffff'];
+    for (let i = 0; i < 24; i++) {
+      const sp = document.createElement('span');
+      sp.className = 'sparkle';
+      const angle = (Math.PI * 2 * i) / 24 + (Math.random() * 0.25 - 0.12);
+      const dist = 65 + Math.random() * 75;
+      sp.style.setProperty('--tx', `${Math.cos(angle) * dist}px`);
+      sp.style.setProperty('--ty', `${Math.sin(angle) * dist - 24}px`);
+      sp.style.setProperty('--sparkle-color', colors[i % colors.length]);
+      christmasSparkles.appendChild(sp);
+    }
+  }
+
+  function showChristmasOverlay() {
+    if (!christmasOverlay) return;
+    isUnwrapping = false;
+    buildSnowflakes();
+    christmasOverlay.classList.remove('hidden', 'is-opening', 'is-closing');
+  }
+
+  function unwrapChristmasGift() {
+    if (!christmasOverlay || isUnwrapping) return;
+    isUnwrapping = true;
+    christmasOverlay.classList.add('is-opening');
+    spawnSparkles();
+    try {
+      sessionStorage.setItem(CHRISTMAS_SEEN_KEY, '1');
+    } catch (_) {}
+
+    setTimeout(() => {
+      christmasOverlay.classList.add('is-closing');
+      setTimeout(() => {
+        christmasOverlay.classList.add('hidden');
+        christmasOverlay.classList.remove('is-opening', 'is-closing');
+        isUnwrapping = false;
+      }, 520);
+    }, 520);
+  }
+
+  if (giftBoxBtn) giftBoxBtn.addEventListener('click', unwrapChristmasGift);
+  if (openGiftBtn) openGiftBtn.addEventListener('click', unwrapChristmasGift);
+  if (giftBtn) giftBtn.addEventListener('click', showChristmasOverlay);
+
   // Init
   buildThumbnails();
   render();
   if (mode === 'scroll') {
     requestAnimationFrame(() => scrollToPage(currentPage, 'auto'));
+  }
+
+  try {
+    if (!sessionStorage.getItem(CHRISTMAS_SEEN_KEY)) {
+      showChristmasOverlay();
+    }
+  } catch (_) {
+    showChristmasOverlay();
   }
 })();
