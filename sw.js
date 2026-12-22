@@ -1,4 +1,4 @@
-const CACHE_NAME = 'diavolul-si-economistul-v3';
+const CACHE_NAME = 'diavolul-si-economistul-v4';
 
 const APP_ASSETS = [
   './',

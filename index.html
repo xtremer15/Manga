@@ -184,7 +184,9 @@
     <!-- Christmas Gift Intro Overlay -->
     <div id="christmasOverlay" class="christmas-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="christmasTitle">
       <div id="christmasSnow" class="christmas-snow" aria-hidden="true"></div>
-      <div class="christmas-card">
+
+      <!-- Step 1: Gift Box Card -->
+      <div id="christmasCard" class="christmas-card">
         <div class="christmas-sparkles" id="christmasSparkles" aria-hidden="true"></div>
 
         <button id="giftBoxBtn" class="gift-box" type="button" aria-label="Deschide cadoul de Crăciun">
@@ -210,6 +212,164 @@
             <path d="M5 12h14m-6-6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
           </svg>
         </button>
+      </div>
+
+      <!-- Step 2: Great Dane Puppy & Veterinarian Scene -->
+      <div id="daneScene" class="dane-scene hidden" aria-live="polite">
+        <div class="dane-stage">
+          <div class="snow-ground" aria-hidden="true"></div>
+          <div class="run-track" aria-hidden="true"></div>
+
+          <!-- Speech Bubble from Veterinarian -->
+          <div id="vetBubble" class="vet-bubble" aria-hidden="true">
+            <span class="vet-bubble-text">Lectură plăcută! ✨</span>
+          </div>
+
+          <!-- Veterinarian SVG -->
+          <div id="vetCharacter" class="vet-character" aria-label="Veterinar">
+            <svg viewBox="0 0 140 185" class="vet-svg" aria-hidden="true">
+              <!-- Ground shadow -->
+              <ellipse cx="74" cy="175" rx="34" ry="7" fill="rgba(0,0,0,0.38)" />
+              <!-- Legs / Shoes -->
+              <rect x="57" y="136" width="12" height="34" rx="5" fill="#1e293b" />
+              <rect x="75" y="136" width="12" height="34" rx="5" fill="#1e293b" />
+              <ellipse cx="62" cy="171" rx="9" ry="4.5" fill="#0f172a" />
+              <ellipse cx="82" cy="171" rx="9" ry="4.5" fill="#0f172a" />
+              <!-- Teal scrub pants peek -->
+              <rect x="54" y="128" width="36" height="14" rx="4" fill="#0f766e" />
+              <!-- White vet coat -->
+              <path d="M46 74 C46 66 56 62 72 62 C88 62 98 66 98 74 L102 138 C102 142 98 144 94 144 L50 144 C46 144 42 142 42 138 Z" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5" />
+              <!-- Scrub top V-neck -->
+              <path d="M61 63 L72 86 L83 63 Z" fill="#14b8a6" />
+              <!-- Coat lapels -->
+              <path d="M61 63 L56 85 L68 88" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.2" />
+              <path d="M83 63 L88 85 L76 88" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.2" />
+              <!-- Coat center line & pocket -->
+              <line x1="72" y1="86" x2="72" y2="144" stroke="#cbd5e1" stroke-width="1.4" />
+              <rect x="78" y="96" width="14" height="12" rx="2.5" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1.2" />
+              <!-- Green vet cross on pocket -->
+              <path d="M85 99 v6 M82 102 h6" stroke="#10b981" stroke-width="2" stroke-linecap="round" />
+              <!-- Stethoscope -->
+              <path d="M58 67 C54 84 58 96 68 97 C78 98 86 88 86 67" fill="none" stroke="#334155" stroke-width="3.2" stroke-linecap="round" />
+              <circle cx="67" cy="99" r="5" fill="#94a3b8" stroke="#334155" stroke-width="2" />
+              <!-- Right arm resting -->
+              <path d="M96 74 C105 84 106 102 101 116" fill="none" stroke="#f8fafc" stroke-width="11" stroke-linecap="round" />
+              <circle cx="100" cy="119" r="5.5" fill="#f5cfa8" />
+              <!-- Petting arm (left side, reaches toward Great Dane) -->
+              <g class="vet-pet-arm">
+                <path d="M48 76 C36 86 24 94 12 96" fill="none" stroke="#f8fafc" stroke-width="11" stroke-linecap="round" />
+                <circle cx="10" cy="96" r="6" fill="#f5cfa8" />
+              </g>
+              <!-- Neck & Head -->
+              <rect x="66" y="52" width="12" height="12" rx="4" fill="#f5cfa8" />
+              <circle cx="72" cy="39" r="19" fill="#f5cfa8" />
+              <!-- Hair -->
+              <path d="M53 36 C53 21 63 16 74 17 C86 18 92 26 91 37 C87 30 81 26 72 26 C63 26 57 30 53 36 Z" fill="#4a3222" />
+              <!-- Eyes & Warm Smile -->
+              <circle cx="65" cy="39" r="2.2" fill="#1e293b" />
+              <circle cx="79" cy="39" r="2.2" fill="#1e293b" />
+              <circle cx="60" cy="44" r="3" fill="rgba(244, 114, 182, 0.35)" />
+              <circle cx="84" cy="44" r="3" fill="rgba(244, 114, 182, 0.35)" />
+              <path d="M66 46 Q72 52 78 46" fill="none" stroke="#7c2d12" stroke-width="2" stroke-linecap="round" />
+            </svg>
+          </div>
+
+          <!-- Great Dane Puppy (Heterochromia: 1 brown eye, 1 blue eye) -->
+          <div id="danePuppy" class="dane-puppy" aria-label="Cățeluș Great Dane cu un ochi maro și un ochi albastru">
+            <!-- Floating hearts when petted -->
+            <div class="pet-hearts" aria-hidden="true">
+              <span class="pet-heart h1">♥</span>
+              <span class="pet-heart h2">♥</span>
+              <span class="pet-heart h3">♥</span>
+            </div>
+
+            <svg viewBox="0 0 150 130" class="dane-svg" aria-hidden="true">
+              <!-- Ground shadow -->
+              <ellipse cx="74" cy="118" rx="40" ry="7" fill="rgba(0,0,0,0.36)" />
+
+              <!-- Wagging Tail -->
+              <g class="dane-tail">
+                <path d="M32 68 Q14 56 10 42" fill="none" stroke="#e2e8f0" stroke-width="7" stroke-linecap="round" />
+                <path d="M16 51 Q11 46 10 42" fill="none" stroke="#272c38" stroke-width="6.5" stroke-linecap="round" />
+              </g>
+
+              <!-- Back Legs -->
+              <g class="dane-leg leg-back-far">
+                <path d="M44 82 L38 112" stroke="#cbd5e1" stroke-width="9" stroke-linecap="round" />
+                <ellipse cx="38" cy="114" rx="7" ry="4" fill="#e2e8f0" />
+              </g>
+              <g class="dane-leg leg-back-near">
+                <path d="M52 82 L50 112" stroke="#f1f5f9" stroke-width="10" stroke-linecap="round" />
+                <ellipse cx="51" cy="114" rx="7.5" ry="4.2" fill="#ffffff" />
+              </g>
+
+              <!-- Front Legs (tall Great Dane puppy legs) -->
+              <g class="dane-leg leg-front-far">
+                <path d="M88 80 L94 112" stroke="#cbd5e1" stroke-width="9" stroke-linecap="round" />
+                <ellipse cx="95" cy="114" rx="7" ry="4" fill="#e2e8f0" />
+              </g>
+              <g class="dane-leg leg-front-near">
+                <path d="M96 80 L104 112" stroke="#f8fafc" stroke-width="10" stroke-linecap="round" />
+                <ellipse cx="105" cy="114" rx="7.5" ry="4.2" fill="#ffffff" />
+              </g>
+
+              <!-- Great Dane Harlequin Body -->
+              <path d="M34 64 C38 52 56 50 78 52 C94 53 105 60 106 72 C107 82 96 88 82 88 L48 87 C36 86 30 76 34 64 Z" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1.4" />
+              <!-- Harlequin Great Dane dark charcoal patches -->
+              <path d="M46 55 C56 53 64 60 60 70 C56 76 44 74 42 66 C40 60 42 56 46 55 Z" fill="#272c38" />
+              <ellipse cx="78" cy="64" rx="9" ry="7" fill="#333a4a" />
+              <circle cx="67" cy="79" r="5" fill="#272c38" />
+
+              <!-- Festive Red Collar & Gold Tag -->
+              <path d="M86 55 Q98 63 105 56" fill="none" stroke="#dc2626" stroke-width="6" stroke-linecap="round" />
+              <circle cx="99" cy="63" r="3.5" fill="#f6c453" />
+
+              <!-- Neck & Great Dane Head (3/4 view so BOTH heterochromatic eyes are clearly visible) -->
+              <g class="dane-head">
+                <!-- Back floppy Great Dane ear -->
+                <path d="M114 25 C124 22 132 32 130 46 C128 53 121 53 118 46 Z" fill="#272c38" />
+                <!-- Neck -->
+                <path d="M88 57 L94 36 L112 40 L105 59 Z" fill="#f1f5f9" />
+                <!-- Head skull -->
+                <ellipse cx="107" cy="36" rx="18" ry="16" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2" />
+                <!-- Cute dark Great Dane patch around left eye -->
+                <path d="M90 27 C96 20 106 22 105 32 C104 39 95 40 91 34 Z" fill="#272c38" />
+                <!-- Long Great Dane muzzle -->
+                <path d="M105 35 L131 39 C136 40 137 47 132 50 L110 51 C104 51 101 44 105 35 Z" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2" />
+                <!-- Cute nose & happy tongue -->
+                <ellipse cx="133" cy="42" rx="4.5" ry="3.5" fill="#1e293b" />
+                <path d="M119 49 Q124 54 128 49" fill="none" stroke="#334155" stroke-width="1.6" stroke-linecap="round" />
+                <path d="M121 50 Q124 58 127 50 Z" fill="#fb7185" />
+                <!-- Front floppy Great Dane ear -->
+                <path d="M95 25 C84 24 78 36 81 51 C83 58 91 57 93 48 Z" fill="#272c38" />
+
+                <!-- EYE 1: Warm Brown Eye -->
+                <circle cx="100" cy="33" r="4.3" fill="#ffffff" />
+                <circle cx="100.8" cy="33" r="3.2" fill="#7c4318" />
+                <circle cx="101.2" cy="33" r="1.5" fill="#1c1917" />
+                <circle cx="100" cy="31.7" r="1.1" fill="#ffffff" />
+
+                <!-- EYE 2: Bright Blue Eye -->
+                <circle cx="114" cy="33.5" r="4.3" fill="#ffffff" />
+                <circle cx="114.8" cy="33.5" r="3.2" fill="#38bdf8" />
+                <circle cx="115.2" cy="33.5" r="1.5" fill="#0c4a6e" />
+                <circle cx="113.8" cy="32.2" r="1.1" fill="#ffffff" />
+              </g>
+            </svg>
+          </div>
+        </div>
+
+        <p id="daneCaption" class="dane-caption">Cățelușul se bucură de cadou…</p>
+
+        <div class="dane-actions">
+          <button id="startReadingBtn" class="christmas-btn dane-start-btn hidden" type="button">
+            <span>Începe lectura</span>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M5 12h14m-6-6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </button>
+          <button id="skipSceneBtn" class="dane-skip-btn" type="button">Sari peste</button>
+        </div>
       </div>
     </div>
 

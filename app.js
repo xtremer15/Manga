@@ -43,10 +43,19 @@
   const fullscreenBtn = document.getElementById('fullscreenBtn');
 
   const christmasOverlay = document.getElementById('christmasOverlay');
+  const christmasCard = document.getElementById('christmasCard');
   const christmasSnow = document.getElementById('christmasSnow');
   const christmasSparkles = document.getElementById('christmasSparkles');
   const giftBoxBtn = document.getElementById('giftBoxBtn');
   const openGiftBtn = document.getElementById('openGiftBtn');
+
+  const daneScene = document.getElementById('daneScene');
+  const danePuppy = document.getElementById('danePuppy');
+  const vetCharacter = document.getElementById('vetCharacter');
+  const vetBubble = document.getElementById('vetBubble');
+  const daneCaption = document.getElementById('daneCaption');
+  const startReadingBtn = document.getElementById('startReadingBtn');
+  const skipSceneBtn = document.getElementById('skipSceneBtn');
 
   const pagedStage = document.getElementById('pagedStage');
   const zoomContainer = document.getElementById('zoomContainer');
@@ -533,9 +542,16 @@
   // Keyboard Navigation
   window.addEventListener('keydown', (e) => {
     if (christmasOverlay && !christmasOverlay.classList.contains('hidden')) {
-      if (e.key === 'Enter' || e.key === ' ' || e.key === 'Escape') {
+      if (e.key === 'Escape') {
         e.preventDefault();
-        unwrapChristmasGift();
+        closeChristmasOverlay();
+      } else if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        if (daneScene && !daneScene.classList.contains('hidden')) {
+          closeChristmasOverlay();
+        } else {
+          unwrapChristmasGift();
+        }
       }
       return;
     }
@@ -630,10 +646,11 @@
     offlineStatus.textContent = 'Deschis local. Publică folderul pe HTTPS (ex: GitHub Pages / Netlify) pentru instalare pe telefon.';
   }
 
-  // Christmas Gift Intro Animation
+  // Christmas Gift Intro + Great Dane & Veterinarian Animation
   const CHRISTMAS_SEEN_KEY = 'dse_christmas_seen';
   let snowBuilt = false;
   let isUnwrapping = false;
+  let daneAnimFrame = null;
 
   function buildSnowflakes() {
     if (snowBuilt || !christmasSnow) return;
@@ -672,10 +689,114 @@
     }
   }
 
+  function stopDaneAnimation() {
+    if (daneAnimFrame) {
+      cancelAnimationFrame(daneAnimFrame);
+      daneAnimFrame = null;
+    }
+  }
+
+  function startDaneScene() {
+    if (!daneScene || !danePuppy || !vetCharacter) return;
+    stopDaneAnimation();
+
+    if (christmasCard) christmasCard.classList.add('hidden');
+    daneScene.classList.remove('hidden');
+    vetCharacter.classList.remove('is-petting');
+    if (vetBubble) vetBubble.classList.remove('show');
+    if (startReadingBtn) startReadingBtn.classList.add('hidden');
+    if (skipSceneBtn) skipSceneBtn.classList.remove('hidden');
+    if (daneCaption) daneCaption.textContent = 'Cățelușul Great Dane aleargă fericit în cerc…';
+
+    const stage = daneScene.querySelector('.dane-stage');
+    const stageW = stage ? stage.clientWidth : 400;
+    const stageH = stage ? stage.clientHeight : 250;
+    const puppyW = danePuppy.offsetWidth || 120;
+    const puppyH = danePuppy.offsetHeight || 104;
+
+    // Position right next to the veterinarian's petting hand
+    const restX = Math.max(24, stageW - puppyW - (stageW < 380 ? 84 : 114));
+    const restY = stageH - puppyH - 22;
+
+    const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (reducedMotion) {
+      danePuppy.classList.remove('is-running');
+      danePuppy.style.transform = `translate3d(${restX}px, ${restY}px, 0) scale(1)`;
+      finishDaneRun();
+      return;
+    }
+
+    // Elliptical track so the Great Dane runs 2 full circles and finishes right beside the vet
+    const rx = Math.min(108, Math.max(60, (restX - 14) / 2));
+    const ry = Math.min(34, stageH * 0.14);
+    const centerX = restX - rx;
+    const centerY = restY - 4;
+
+    const totalLaps = 2;
+    const totalDuration = 3400; // 1.7s per circle x 2 circles
+    const startTime = performance.now();
+
+    danePuppy.classList.remove('is-petted');
+    danePuppy.classList.add('is-running');
+
+    function tick(now) {
+      const elapsed = now - startTime;
+      const t = Math.min(1, elapsed / totalDuration);
+
+      // Gentle ease at very start and end while keeping steady lively speed
+      const eased = t < 0.08
+        ? (t / 0.08) * 0.06
+        : t > 0.92
+          ? 0.94 + ((t - 0.92) / 0.08) * 0.06
+          : 0.06 + ((t - 0.08) / 0.84) * 0.88;
+
+      const angle = eased * Math.PI * 2 * totalLaps;
+      const x = centerX + rx * Math.cos(angle);
+      const y = centerY + ry * Math.sin(angle);
+      const bounce = -Math.abs(Math.sin(angle * 4)) * 7;
+
+      // Depth perspective: slightly larger in foreground (sin > 0), smaller in background (sin < 0)
+      const depthScale = 0.88 + 0.16 * ((Math.sin(angle) + 1) / 2);
+      // Moving left when sin(angle) > 0, moving right when sin(angle) < 0
+      const facing = Math.sin(angle) > 0.02 ? -1 : 1;
+
+      danePuppy.style.zIndex = Math.sin(angle) < -0.15 ? '3' : '6';
+      danePuppy.style.transform = `translate3d(${x.toFixed(1)}px, ${(y + bounce).toFixed(1)}px, 0) scaleX(${facing}) scale(${depthScale.toFixed(3)})`;
+
+      if (t < 1) {
+        daneAnimFrame = requestAnimationFrame(tick);
+      } else {
+        daneAnimFrame = null;
+        danePuppy.style.zIndex = '6';
+        danePuppy.style.transform = `translate3d(${restX}px, ${restY}px, 0) scaleX(1) scale(1)`;
+        finishDaneRun();
+      }
+    }
+
+    daneAnimFrame = requestAnimationFrame(tick);
+  }
+
+  function finishDaneRun() {
+    if (!danePuppy || !vetCharacter) return;
+    danePuppy.classList.remove('is-running');
+    danePuppy.classList.add('is-petted');
+    vetCharacter.classList.add('is-petting');
+    if (daneCaption) daneCaption.textContent = 'Veterinarul îl mângâie și îți urează…';
+
+    setTimeout(() => {
+      if (vetBubble) vetBubble.classList.add('show');
+      if (startReadingBtn) startReadingBtn.classList.remove('hidden');
+      if (skipSceneBtn) skipSceneBtn.classList.add('hidden');
+    }, 320);
+  }
+
   function showChristmasOverlay() {
     if (!christmasOverlay) return;
+    stopDaneAnimation();
     isUnwrapping = false;
     buildSnowflakes();
+    if (christmasCard) christmasCard.classList.remove('hidden');
+    if (daneScene) daneScene.classList.add('hidden');
     christmasOverlay.classList.remove('hidden', 'is-opening', 'is-closing');
   }
 
@@ -689,18 +810,33 @@
     } catch (_) {}
 
     setTimeout(() => {
-      christmasOverlay.classList.add('is-closing');
-      setTimeout(() => {
-        christmasOverlay.classList.add('hidden');
-        christmasOverlay.classList.remove('is-opening', 'is-closing');
-        isUnwrapping = false;
-      }, 520);
-    }, 520);
+      christmasOverlay.classList.remove('is-opening');
+      isUnwrapping = false;
+      startDaneScene();
+    }, 680);
+  }
+
+  function closeChristmasOverlay() {
+    if (!christmasOverlay) return;
+    stopDaneAnimation();
+    try {
+      sessionStorage.setItem(CHRISTMAS_SEEN_KEY, '1');
+    } catch (_) {}
+    christmasOverlay.classList.add('is-closing');
+    setTimeout(() => {
+      christmasOverlay.classList.add('hidden');
+      christmasOverlay.classList.remove('is-opening', 'is-closing');
+      if (daneScene) daneScene.classList.add('hidden');
+      if (christmasCard) christmasCard.classList.remove('hidden');
+      isUnwrapping = false;
+    }, 480);
   }
 
   if (giftBoxBtn) giftBoxBtn.addEventListener('click', unwrapChristmasGift);
   if (openGiftBtn) openGiftBtn.addEventListener('click', unwrapChristmasGift);
   if (giftBtn) giftBtn.addEventListener('click', showChristmasOverlay);
+  if (startReadingBtn) startReadingBtn.addEventListener('click', closeChristmasOverlay);
+  if (skipSceneBtn) skipSceneBtn.addEventListener('click', closeChristmasOverlay);
 
   // Init
   buildThumbnails();
