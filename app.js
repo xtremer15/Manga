@@ -714,9 +714,9 @@
     const puppyW = danePuppy.offsetWidth || 120;
     const puppyH = danePuppy.offsetHeight || 104;
 
-    // Position right next to the veterinarian's petting hand
-    const restX = Math.max(24, stageW - puppyW - (stageW < 380 ? 84 : 114));
-    const restY = stageH - puppyH - 22;
+    // Position right under the female veterinarian's outstretched petting hand
+    const restX = Math.max(24, stageW - puppyW - (stageW < 380 ? 80 : 108));
+    const restY = stageH - puppyH - 18;
 
     const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     if (reducedMotion) {
@@ -781,7 +781,7 @@
     danePuppy.classList.remove('is-running');
     danePuppy.classList.add('is-petted');
     vetCharacter.classList.add('is-petting');
-    if (daneCaption) daneCaption.textContent = 'Veterinarul îl mângâie și îți urează…';
+    if (daneCaption) daneCaption.textContent = 'Îl mângâie cu drag și îți urează…';
 
     setTimeout(() => {
       if (vetBubble) vetBubble.classList.add('show');

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'diavolul-si-economistul-v4';
+const CACHE_NAME = 'diavolul-si-economistul-v5';
 
 const APP_ASSETS = [
   './',
@@ -9,6 +9,8 @@ const APP_ASSETS = [
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/apple-touch-icon.png',
+  './assets/great-dane.png',
+  './assets/vet-girl.png',
   './assets/Page%201.jpg',
   './assets/Page%202.jpg',
   './assets/Page%203.jpg',
