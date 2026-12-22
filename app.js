@@ -630,11 +630,19 @@
     nativeInstallSection.classList.add('hidden');
   });
 
-  // Service Worker Registration (works on HTTPS & localhost; gracefully skipped on file://)
+  // Service Worker Registration + Fresh Cache Check on Every New Open
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
-    navigator.serviceWorker
-      .register('./sw.js')
-      .then(() => navigator.serviceWorker.ready)
+    const clearStaleCacheOnOpen =
+      navigator.onLine && 'caches' in window
+        ? caches.keys().then((keys) => Promise.all(keys.map((k) => caches.delete(k)))).catch(() => {})
+        : Promise.resolve();
+
+    clearStaleCacheOnOpen
+      .then(() => navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }))
+      .then((reg) => {
+        reg.update().catch(() => {});
+        return navigator.serviceWorker.ready;
+      })
       .then(() => {
         offlineStatus.textContent = '✓ Mod offline activ — toate cele 12 pagini sunt salvate local.';
         offlineStatus.classList.add('ready');
@@ -647,10 +655,20 @@
   }
 
   // Christmas Gift Intro + Great Dane & Veterinarian Animation
-  const CHRISTMAS_SEEN_KEY = 'dse_christmas_seen';
   let snowBuilt = false;
   let isUnwrapping = false;
   let daneAnimFrame = null;
+  const daneIdleFrame = danePuppy ? danePuppy.querySelector('.dane-frame-idle') : null;
+  const daneRunFrames = danePuppy ? Array.from(danePuppy.querySelectorAll('.dane-frame-run')) : [];
+
+  function setDaneFrame(runIdx) {
+    if (daneIdleFrame) {
+      daneIdleFrame.classList.toggle('is-active', runIdx < 0);
+    }
+    daneRunFrames.forEach((img, idx) => {
+      img.classList.toggle('is-active', idx === runIdx);
+    });
+  }
 
   function buildSnowflakes() {
     if (snowBuilt || !christmasSnow) return;
@@ -721,6 +739,7 @@
     const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     if (reducedMotion) {
       danePuppy.classList.remove('is-running');
+      setDaneFrame(-1);
       danePuppy.style.transform = `translate3d(${restX}px, ${restY}px, 0) scale(1)`;
       finishDaneRun();
       return;
@@ -733,15 +752,23 @@
     const centerY = restY - 4;
 
     const totalLaps = 2;
-    const totalDuration = 3400; // 1.7s per circle x 2 circles
+    const totalDuration = 3600; // 1.8s per circle x 2 circles
+    const frameIntervalMs = 95; // ~10.5 fps 4-frame leg run cycle
     const startTime = performance.now();
 
     danePuppy.classList.remove('is-petted');
     danePuppy.classList.add('is-running');
+    setDaneFrame(0);
 
     function tick(now) {
       const elapsed = now - startTime;
       const t = Math.min(1, elapsed / totalDuration);
+
+      // Cycle through the 4 running leg frames smoothly
+      if (daneRunFrames.length > 0) {
+        const frameIdx = Math.floor(elapsed / frameIntervalMs) % daneRunFrames.length;
+        setDaneFrame(frameIdx);
+      }
 
       // Gentle ease at very start and end while keeping steady lively speed
       const eased = t < 0.08
@@ -753,7 +780,7 @@
       const angle = eased * Math.PI * 2 * totalLaps;
       const x = centerX + rx * Math.cos(angle);
       const y = centerY + ry * Math.sin(angle);
-      const bounce = -Math.abs(Math.sin(angle * 4)) * 7;
+      const bounce = -Math.abs(Math.sin(angle * 4)) * 5;
 
       // Depth perspective: slightly larger in foreground (sin > 0), smaller in background (sin < 0)
       const depthScale = 0.88 + 0.16 * ((Math.sin(angle) + 1) / 2);
@@ -767,6 +794,7 @@
         daneAnimFrame = requestAnimationFrame(tick);
       } else {
         daneAnimFrame = null;
+        setDaneFrame(-1);
         danePuppy.style.zIndex = '6';
         danePuppy.style.transform = `translate3d(${restX}px, ${restY}px, 0) scaleX(1) scale(1)`;
         finishDaneRun();
@@ -778,6 +806,7 @@
 
   function finishDaneRun() {
     if (!danePuppy || !vetCharacter) return;
+    setDaneFrame(-1);
     danePuppy.classList.remove('is-running');
     danePuppy.classList.add('is-petted');
     vetCharacter.classList.add('is-petting');
@@ -793,6 +822,7 @@
   function showChristmasOverlay() {
     if (!christmasOverlay) return;
     stopDaneAnimation();
+    setDaneFrame(-1);
     isUnwrapping = false;
     buildSnowflakes();
     if (christmasCard) christmasCard.classList.remove('hidden');
@@ -805,9 +835,6 @@
     isUnwrapping = true;
     christmasOverlay.classList.add('is-opening');
     spawnSparkles();
-    try {
-      sessionStorage.setItem(CHRISTMAS_SEEN_KEY, '1');
-    } catch (_) {}
 
     setTimeout(() => {
       christmasOverlay.classList.remove('is-opening');
@@ -819,9 +846,6 @@
   function closeChristmasOverlay() {
     if (!christmasOverlay) return;
     stopDaneAnimation();
-    try {
-      sessionStorage.setItem(CHRISTMAS_SEEN_KEY, '1');
-    } catch (_) {}
     christmasOverlay.classList.add('is-closing');
     setTimeout(() => {
       christmasOverlay.classList.add('hidden');
@@ -845,11 +869,6 @@
     requestAnimationFrame(() => scrollToPage(currentPage, 'auto'));
   }
 
-  try {
-    if (!sessionStorage.getItem(CHRISTMAS_SEEN_KEY)) {
-      showChristmasOverlay();
-    }
-  } catch (_) {
-    showChristmasOverlay();
-  }
+  // Always show the Christmas gift & Great Dane animation on every new open
+  showChristmasOverlay();
 })();

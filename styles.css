@@ -1095,20 +1095,18 @@ body {
   filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.45));
 }
 
-.dane-puppy.is-running .dane-sprite {
-  animation: daneGallop 0.28s ease-in-out infinite alternate;
+.dane-frame {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
 }
 
-@keyframes daneGallop {
-  from {
-    transform: translateY(0px) rotate(-4deg) scale(1.03, 0.97);
-  }
-  to {
-    transform: translateY(-7px) rotate(4deg) scale(0.98, 1.03);
-  }
+.dane-frame.is-active {
+  opacity: 1;
 }
 
-.dane-puppy.is-petted .dane-sprite {
+.dane-puppy.is-petted .dane-frame-idle {
   animation: daneHappyBob 0.95s ease-in-out infinite;
 }
 
