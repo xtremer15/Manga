@@ -804,13 +804,102 @@
     daneAnimFrame = requestAnimationFrame(tick);
   }
 
+  // Cute Web Audio Puppy Bark (unlocked on gift tap so it works on mobile & desktop)
+  let barkAudioCtx = null;
+
+  function unlockBarkAudio() {
+    try {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+      if (!barkAudioCtx) barkAudioCtx = new AudioCtx();
+      if (barkAudioCtx.state === 'suspended') {
+        barkAudioCtx.resume().catch(() => {});
+      }
+    } catch (_) {}
+  }
+
+  function triggerSingleBark(ctx, startTime, baseFreq, peakFreq, endFreq, duration) {
+    // Vocal formant layer
+    const osc = ctx.createOscillator();
+    const osc2 = ctx.createOscillator();
+    const formant = ctx.createBiquadFilter();
+    const gain = ctx.createGain();
+
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(baseFreq, startTime);
+    osc.frequency.exponentialRampToValueAtTime(peakFreq, startTime + duration * 0.32);
+    osc.frequency.exponentialRampToValueAtTime(endFreq, startTime + duration);
+
+    osc2.type = 'triangle';
+    osc2.frequency.setValueAtTime(baseFreq * 1.5, startTime);
+    osc2.frequency.exponentialRampToValueAtTime(peakFreq * 1.45, startTime + duration * 0.32);
+    osc2.frequency.exponentialRampToValueAtTime(endFreq * 1.4, startTime + duration);
+
+    formant.type = 'bandpass';
+    formant.frequency.setValueAtTime(950, startTime);
+    formant.frequency.exponentialRampToValueAtTime(620, startTime + duration);
+    formant.Q.value = 2.4;
+
+    gain.gain.setValueAtTime(0.001, startTime);
+    gain.gain.linearRampToValueAtTime(0.24, startTime + 0.018);
+    gain.gain.exponentialRampToValueAtTime(0.001, startTime + duration);
+
+    osc.connect(formant);
+    osc2.connect(formant);
+    formant.connect(gain);
+    gain.connect(ctx.destination);
+
+    osc.start(startTime);
+    osc2.start(startTime);
+    osc.stop(startTime + duration + 0.02);
+    osc2.stop(startTime + duration + 0.02);
+
+    // Soft breathy onset burst
+    const bufLen = Math.floor(ctx.sampleRate * 0.055);
+    const noiseBuf = ctx.createBuffer(1, bufLen, ctx.sampleRate);
+    const data = noiseBuf.getChannelData(0);
+    for (let i = 0; i < bufLen; i++) {
+      data[i] = (Math.random() * 2 - 1) * (1 - i / bufLen);
+    }
+    const noise = ctx.createBufferSource();
+    noise.buffer = noiseBuf;
+    const noiseFilter = ctx.createBiquadFilter();
+    noiseFilter.type = 'bandpass';
+    noiseFilter.frequency.value = 1250;
+    noiseFilter.Q.value = 1.6;
+    const noiseGain = ctx.createGain();
+    noiseGain.gain.setValueAtTime(0.11, startTime);
+    noiseGain.gain.exponentialRampToValueAtTime(0.001, startTime + 0.055);
+
+    noise.connect(noiseFilter);
+    noiseFilter.connect(noiseGain);
+    noiseGain.connect(ctx.destination);
+    noise.start(startTime);
+  }
+
+  function playPuppyBark() {
+    try {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+      if (!barkAudioCtx) barkAudioCtx = new AudioCtx();
+      if (barkAudioCtx.state === 'suspended') {
+        barkAudioCtx.resume().catch(() => {});
+      }
+      const now = barkAudioCtx.currentTime + 0.02;
+      // Two cheerful little puppy barks ("arf! woof!")
+      triggerSingleBark(barkAudioCtx, now, 340, 560, 230, 0.125);
+      triggerSingleBark(barkAudioCtx, now + 0.17, 300, 510, 210, 0.145);
+    } catch (_) {}
+  }
+
   function finishDaneRun() {
     if (!danePuppy || !vetCharacter) return;
     setDaneFrame(-1);
     danePuppy.classList.remove('is-running');
     danePuppy.classList.add('is-petted');
     vetCharacter.classList.add('is-petting');
-    if (daneCaption) daneCaption.textContent = 'Îl mângâie cu drag și îți urează…';
+    playPuppyBark();
+    if (daneCaption) daneCaption.textContent = 'Ham! Ham! Îl mângâie cu drag și îți urează…';
 
     setTimeout(() => {
       if (vetBubble) vetBubble.classList.add('show');
@@ -832,6 +921,7 @@
 
   function unwrapChristmasGift() {
     if (!christmasOverlay || isUnwrapping) return;
+    unlockBarkAudio();
     isUnwrapping = true;
     christmasOverlay.classList.add('is-opening');
     spawnSparkles();
