@@ -1,4 +1,4 @@
-const CACHE_NAME = 'diavolul-si-economistul-v1';
+const CACHE_NAME = 'diavolul-si-economistul-v2';
 
 const APP_ASSETS = [
   './',
@@ -9,18 +9,18 @@ const APP_ASSETS = [
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/apple-touch-icon.png',
-  './Page%201.jpg',
-  './Page%202.jpg',
-  './Page%203.jpg',
-  './Page%204.jpg',
-  './Page%205.jpg',
-  './Page%206.jpg',
-  './Page%207.jpg',
-  './Page%208.jpg',
-  './Page%209.jpg',
-  './Page%2010.jpg',
-  './Page%2011.jpg',
-  './Page%2012.jpg'
+  './assets/Page%201.jpg',
+  './assets/Page%202.jpg',
+  './assets/Page%203.jpg',
+  './assets/Page%204.jpg',
+  './assets/Page%205.jpg',
+  './assets/Page%206.jpg',
+  './assets/Page%207.jpg',
+  './assets/Page%208.jpg',
+  './assets/Page%209.jpg',
+  './assets/Page%2010.jpg',
+  './assets/Page%2011.jpg',
+  './assets/Page%2012.jpg'
 ];
 
 self.addEventListener('install', (event) => {

@@ -7,7 +7,7 @@
 
   const PAGES = Array.from({ length: TOTAL_PAGES }, (_, idx) => ({
     num: idx + 1,
-    src: `./Page%20${idx + 1}.jpg`,
+    src: `./assets/Page%20${idx + 1}.jpg`,
     label: `Pagina ${idx + 1}`
   }));
 
