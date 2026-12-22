@@ -1,0 +1,625 @@
+(() => {
+  'use strict';
+
+  const TOTAL_PAGES = 12;
+  const STORAGE_PAGE_KEY = 'dse_manga_page';
+  const STORAGE_MODE_KEY = 'dse_manga_mode';
+
+  const PAGES = Array.from({ length: TOTAL_PAGES }, (_, idx) => ({
+    num: idx + 1,
+    src: `./Page%20${idx + 1}.jpg`,
+    label: `Pagina ${idx + 1}`
+  }));
+
+  const MODES = [
+    { id: 'single', label: 'Pagină' },
+    { id: 'spread', label: '2 Pagini' },
+    { id: 'scroll', label: 'Derulare' }
+  ];
+
+  // State
+  let currentPage = loadSavedPage();
+  let mode = loadSavedMode();
+  let hudHidden = false;
+  let zoom = 1;
+  let panX = 0;
+  let panY = 0;
+  let deferredInstallPrompt = null;
+  let scrollBuilt = false;
+  let scrollObserver = null;
+  let toastTimer = null;
+
+  // DOM Elements
+  const appEl = document.getElementById('app');
+  const pageBadge = document.getElementById('pageBadge');
+  const pageSlider = document.getElementById('pageSlider');
+  const prevBtn = document.getElementById('prevBtn');
+  const nextBtn = document.getElementById('nextBtn');
+  const modeBtn = document.getElementById('modeBtn');
+  const modeLabel = document.getElementById('modeLabel');
+  const gridBtn = document.getElementById('gridBtn');
+  const installBtn = document.getElementById('installBtn');
+  const fullscreenBtn = document.getElementById('fullscreenBtn');
+
+  const pagedStage = document.getElementById('pagedStage');
+  const zoomContainer = document.getElementById('zoomContainer');
+  const spreadWrapper = document.getElementById('spreadWrapper');
+  const pageImgPrimary = document.getElementById('pageImgPrimary');
+  const pageImgSecondary = document.getElementById('pageImgSecondary');
+  const tapZones = document.getElementById('tapZones');
+  const scrollStage = document.getElementById('scrollStage');
+
+  const zoomOutBtn = document.getElementById('zoomOutBtn');
+  const zoomResetBtn = document.getElementById('zoomResetBtn');
+  const zoomInBtn = document.getElementById('zoomInBtn');
+
+  const drawerBackdrop = document.getElementById('drawerBackdrop');
+  const closeDrawerBtn = document.getElementById('closeDrawerBtn');
+  const thumbGrid = document.getElementById('thumbGrid');
+
+  const installModalBackdrop = document.getElementById('installModalBackdrop');
+  const closeInstallModalBtn = document.getElementById('closeInstallModalBtn');
+  const nativeInstallSection = document.getElementById('nativeInstallSection');
+  const triggerInstallBtn = document.getElementById('triggerInstallBtn');
+  const offlineStatus = document.getElementById('offlineStatus');
+  const toastEl = document.getElementById('toast');
+
+  function loadSavedPage() {
+    try {
+      const saved = parseInt(localStorage.getItem(STORAGE_PAGE_KEY), 10);
+      if (saved >= 1 && saved <= TOTAL_PAGES) return saved;
+    } catch (_) {}
+    return 1;
+  }
+
+  function loadSavedMode() {
+    try {
+      const saved = localStorage.getItem(STORAGE_MODE_KEY);
+      if (MODES.some((m) => m.id === saved)) return saved;
+    } catch (_) {}
+    return 'single';
+  }
+
+  function saveState() {
+    try {
+      localStorage.setItem(STORAGE_PAGE_KEY, String(currentPage));
+      localStorage.setItem(STORAGE_MODE_KEY, mode);
+    } catch (_) {}
+  }
+
+  function showToast(message) {
+    toastEl.textContent = message;
+    toastEl.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastEl.classList.remove('show'), 1800);
+  }
+
+  function preloadAround(pageNum) {
+    [pageNum - 1, pageNum + 1, pageNum + 2].forEach((n) => {
+      if (n >= 1 && n <= TOTAL_PAGES) {
+        const img = new Image();
+        img.src = PAGES[n - 1].src;
+      }
+    });
+  }
+
+  function getStep() {
+    return mode === 'spread' ? 2 : 1;
+  }
+
+  function normalizePageForMode(pageNum) {
+    let p = Math.max(1, Math.min(TOTAL_PAGES, pageNum));
+    if (mode === 'spread' && p % 2 === 0 && p > 1) {
+      p -= 1;
+    }
+    return p;
+  }
+
+  function applyZoomTransform() {
+    zoomContainer.style.transform = `translate3d(${panX}px, ${panY}px, 0) scale(${zoom})`;
+    zoomResetBtn.textContent = `${Math.round(zoom * 100)}%`;
+    pagedStage.classList.toggle('is-zoomed', zoom > 1.01);
+  }
+
+  function resetZoom() {
+    zoom = 1;
+    panX = 0;
+    panY = 0;
+    applyZoomTransform();
+  }
+
+  function setZoom(nextZoom) {
+    zoom = Math.max(1, Math.min(3.5, nextZoom));
+    if (zoom <= 1.01) {
+      zoom = 1;
+      panX = 0;
+      panY = 0;
+    }
+    applyZoomTransform();
+  }
+
+  function updateHUD() {
+    const isSpread = mode === 'spread' && currentPage < TOTAL_PAGES;
+    pageBadge.textContent = isSpread
+      ? `${currentPage}–${currentPage + 1} / ${TOTAL_PAGES}`
+      : `${currentPage} / ${TOTAL_PAGES}`;
+    pageSlider.value = String(currentPage);
+
+    prevBtn.disabled = currentPage <= 1;
+    nextBtn.disabled = isSpread ? currentPage + 1 >= TOTAL_PAGES : currentPage >= TOTAL_PAGES;
+
+    const currentModeObj = MODES.find((m) => m.id === mode) || MODES[0];
+    modeLabel.textContent = currentModeObj.label;
+
+    document.querySelectorAll('.thumb-item').forEach((el) => {
+      const p = Number(el.dataset.page);
+      const isActive = p === currentPage || (isSpread && p === currentPage + 1);
+      el.classList.toggle('active', isActive);
+    });
+  }
+
+  function renderPaged() {
+    const first = PAGES[currentPage - 1];
+    pageImgPrimary.src = first.src;
+    pageImgPrimary.alt = `Diavolul și Economistul — ${first.label}`;
+
+    if (mode === 'spread' && currentPage < TOTAL_PAGES) {
+      const second = PAGES[currentPage];
+      pageImgSecondary.src = second.src;
+      pageImgSecondary.alt = `Diavolul și Economistul — ${second.label}`;
+      pageImgSecondary.classList.remove('hidden');
+      spreadWrapper.classList.add('is-spread');
+    } else {
+      pageImgSecondary.classList.add('hidden');
+      pageImgSecondary.removeAttribute('src');
+      spreadWrapper.classList.remove('is-spread');
+    }
+
+    preloadAround(currentPage);
+  }
+
+  function buildScrollStage() {
+    if (scrollBuilt) return;
+    const frag = document.createDocumentFragment();
+    PAGES.forEach((p) => {
+      const card = document.createElement('div');
+      card.className = 'scroll-page-card';
+      card.dataset.page = String(p.num);
+
+      const img = document.createElement('img');
+      img.src = p.src;
+      img.alt = `Diavolul și Economistul — ${p.label}`;
+      img.loading = p.num <= 3 ? 'eager' : 'lazy';
+
+      const caption = document.createElement('span');
+      caption.className = 'scroll-page-num';
+      caption.textContent = `${p.num} / ${TOTAL_PAGES}`;
+
+      card.appendChild(img);
+      card.appendChild(caption);
+      frag.appendChild(card);
+    });
+    scrollStage.appendChild(frag);
+    scrollBuilt = true;
+
+    if ('IntersectionObserver' in window) {
+      scrollObserver = new IntersectionObserver(
+        (entries) => {
+          if (mode !== 'scroll') return;
+          let best = null;
+          entries.forEach((entry) => {
+            if (entry.isIntersecting) {
+              if (!best || entry.intersectionRatio > best.intersectionRatio) {
+                best = entry;
+              }
+            }
+          });
+          if (best) {
+            const p = Number(best.target.dataset.page);
+            if (p && p !== currentPage) {
+              currentPage = p;
+              saveState();
+              updateHUD();
+            }
+          }
+        },
+        { root: scrollStage, threshold: [0.35, 0.6] }
+      );
+      scrollStage.querySelectorAll('.scroll-page-card').forEach((card) => scrollObserver.observe(card));
+    }
+
+    scrollStage.addEventListener('click', () => toggleHUD());
+  }
+
+  function scrollToPage(pageNum, behavior = 'smooth') {
+    const card = scrollStage.querySelector(`.scroll-page-card[data-page="${pageNum}"]`);
+    if (card) {
+      card.scrollIntoView({ behavior, block: 'start' });
+    }
+  }
+
+  function render() {
+    const isScroll = mode === 'scroll';
+    pagedStage.classList.toggle('hidden', isScroll);
+    scrollStage.classList.toggle('hidden', !isScroll);
+    document.querySelector('.center-controls').classList.toggle('hidden', isScroll);
+
+    if (isScroll) {
+      buildScrollStage();
+    } else {
+      currentPage = normalizePageForMode(currentPage);
+      renderPaged();
+    }
+
+    updateHUD();
+    saveState();
+  }
+
+  function goToPage(pageNum, opts = {}) {
+    const target = Math.max(1, Math.min(TOTAL_PAGES, pageNum));
+    currentPage = mode === 'spread' ? normalizePageForMode(target) : target;
+    resetZoom();
+
+    if (mode === 'scroll') {
+      updateHUD();
+      saveState();
+      scrollToPage(currentPage, opts.instant ? 'auto' : 'smooth');
+    } else {
+      renderPaged();
+      updateHUD();
+      saveState();
+    }
+  }
+
+  function nextPage() {
+    const step = getStep();
+    if (currentPage + step <= TOTAL_PAGES) {
+      goToPage(currentPage + step);
+    } else if (currentPage < TOTAL_PAGES) {
+      goToPage(TOTAL_PAGES);
+    }
+  }
+
+  function prevPage() {
+    const step = getStep();
+    if (currentPage - step >= 1) {
+      goToPage(currentPage - step);
+    } else if (currentPage > 1) {
+      goToPage(1);
+    }
+  }
+
+  function toggleHUD(forceState) {
+    hudHidden = typeof forceState === 'boolean' ? forceState : !hudHidden;
+    appEl.classList.toggle('hud-hidden', hudHidden);
+  }
+
+  function cycleMode() {
+    const idx = MODES.findIndex((m) => m.id === mode);
+    const next = MODES[(idx + 1) % MODES.length];
+    mode = next.id;
+    resetZoom();
+    render();
+    if (mode === 'scroll') {
+      requestAnimationFrame(() => scrollToPage(currentPage, 'auto'));
+    }
+    showToast(`Mod: ${next.label}`);
+  }
+
+  // Build Thumbnail Drawer
+  function buildThumbnails() {
+    const frag = document.createDocumentFragment();
+    PAGES.forEach((p) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'thumb-item';
+      btn.dataset.page = String(p.num);
+
+      const img = document.createElement('img');
+      img.src = p.src;
+      img.alt = p.label;
+      img.loading = 'lazy';
+
+      const label = document.createElement('span');
+      label.textContent = `Pag. ${p.num}`;
+
+      btn.appendChild(img);
+      btn.appendChild(label);
+      btn.addEventListener('click', () => {
+        closeDrawer();
+        goToPage(p.num, { instant: true });
+      });
+      frag.appendChild(btn);
+    });
+    thumbGrid.appendChild(frag);
+  }
+
+  function openDrawer() {
+    drawerBackdrop.classList.remove('hidden');
+    drawerBackdrop.setAttribute('aria-hidden', 'false');
+    const active = thumbGrid.querySelector('.thumb-item.active');
+    if (active) active.scrollIntoView({ block: 'center' });
+  }
+
+  function closeDrawer() {
+    drawerBackdrop.classList.add('hidden');
+    drawerBackdrop.setAttribute('aria-hidden', 'true');
+  }
+
+  function openInstallModal() {
+    installModalBackdrop.classList.remove('hidden');
+    installModalBackdrop.setAttribute('aria-hidden', 'false');
+  }
+
+  function closeInstallModal() {
+    installModalBackdrop.classList.add('hidden');
+    installModalBackdrop.setAttribute('aria-hidden', 'true');
+  }
+
+  // Button Events
+  prevBtn.addEventListener('click', prevPage);
+  nextBtn.addEventListener('click', nextPage);
+  modeBtn.addEventListener('click', cycleMode);
+  gridBtn.addEventListener('click', openDrawer);
+  closeDrawerBtn.addEventListener('click', closeDrawer);
+  drawerBackdrop.addEventListener('click', (e) => {
+    if (e.target === drawerBackdrop) closeDrawer();
+  });
+
+  installBtn.addEventListener('click', openInstallModal);
+  closeInstallModalBtn.addEventListener('click', closeInstallModal);
+  installModalBackdrop.addEventListener('click', (e) => {
+    if (e.target === installModalBackdrop) closeInstallModal();
+  });
+
+  pageSlider.addEventListener('input', (e) => {
+    goToPage(Number(e.target.value), { instant: true });
+  });
+
+  zoomInBtn.addEventListener('click', () => setZoom(zoom + 0.35));
+  zoomOutBtn.addEventListener('click', () => setZoom(zoom - 0.35));
+  zoomResetBtn.addEventListener('click', resetZoom);
+
+  fullscreenBtn.addEventListener('click', () => {
+    if (!document.fullscreenElement) {
+      document.documentElement.requestFullscreen?.().catch(() => {});
+    } else {
+      document.exitFullscreen?.().catch(() => {});
+    }
+  });
+
+  // Tap Zones (Click)
+  let lastTapTime = 0;
+  tapZones.addEventListener('click', (e) => {
+    const now = Date.now();
+    if (now - lastTapTime < 280) {
+      // Double-tap / double-click zoom toggle
+      lastTapTime = 0;
+      if (zoom > 1.05) {
+        resetZoom();
+      } else {
+        setZoom(2);
+      }
+      return;
+    }
+    lastTapTime = now;
+
+    const action = e.target.dataset.action;
+    if (action === 'prev') prevPage();
+    else if (action === 'next') nextPage();
+    else if (action === 'toggle-hud') toggleHUD();
+  });
+
+  // Double-click to zoom out when zoomed in
+  pagedStage.addEventListener('dblclick', () => {
+    if (zoom > 1.05) resetZoom();
+  });
+
+  // Mouse wheel zoom (Ctrl+Wheel or when zoomed)
+  pagedStage.addEventListener(
+    'wheel',
+    (e) => {
+      if (e.ctrlKey || zoom > 1.01) {
+        e.preventDefault();
+        const delta = e.deltaY < 0 ? 0.2 : -0.2;
+        setZoom(zoom + delta);
+      }
+    },
+    { passive: false }
+  );
+
+  // Touch Gestures: Swipe to turn pages, Pinch to zoom, Drag to pan
+  let touchStartX = 0;
+  let touchStartY = 0;
+  let touchStartPanX = 0;
+  let touchStartPanY = 0;
+  let pinchStartDist = 0;
+  let pinchStartZoom = 1;
+  let isPanning = false;
+
+  function getTouchDistance(touches) {
+    const dx = touches[0].clientX - touches[1].clientX;
+    const dy = touches[0].clientY - touches[1].clientY;
+    return Math.hypot(dx, dy);
+  }
+
+  pagedStage.addEventListener(
+    'touchstart',
+    (e) => {
+      if (e.touches.length === 2) {
+        pinchStartDist = getTouchDistance(e.touches);
+        pinchStartZoom = zoom;
+        isPanning = false;
+      } else if (e.touches.length === 1) {
+        touchStartX = e.touches[0].clientX;
+        touchStartY = e.touches[0].clientY;
+        touchStartPanX = panX;
+        touchStartPanY = panY;
+        isPanning = zoom > 1.01;
+      }
+    },
+    { passive: true }
+  );
+
+  pagedStage.addEventListener(
+    'touchmove',
+    (e) => {
+      if (e.touches.length === 2 && pinchStartDist > 0) {
+        e.preventDefault();
+        const dist = getTouchDistance(e.touches);
+        setZoom(pinchStartZoom * (dist / pinchStartDist));
+      } else if (e.touches.length === 1 && isPanning) {
+        e.preventDefault();
+        const dx = e.touches[0].clientX - touchStartX;
+        const dy = e.touches[0].clientY - touchStartY;
+        panX = touchStartPanX + dx;
+        panY = touchStartPanY + dy;
+        applyZoomTransform();
+      }
+    },
+    { passive: false }
+  );
+
+  pagedStage.addEventListener(
+    'touchend',
+    (e) => {
+      if (e.touches.length < 2) {
+        pinchStartDist = 0;
+      }
+      if (!isPanning && e.changedTouches.length === 1 && zoom <= 1.01) {
+        const dx = e.changedTouches[0].clientX - touchStartX;
+        const dy = e.changedTouches[0].clientY - touchStartY;
+        if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+          if (dx < 0) nextPage();
+          else prevPage();
+        }
+      }
+      if (e.touches.length === 0) {
+        isPanning = false;
+      }
+    },
+    { passive: true }
+  );
+
+  // Desktop Mouse Drag when Zoomed
+  let mouseDown = false;
+  pagedStage.addEventListener('mousedown', (e) => {
+    if (zoom <= 1.01) return;
+    mouseDown = true;
+    touchStartX = e.clientX;
+    touchStartY = e.clientY;
+    touchStartPanX = panX;
+    touchStartPanY = panY;
+  });
+
+  window.addEventListener('mousemove', (e) => {
+    if (!mouseDown) return;
+    panX = touchStartPanX + (e.clientX - touchStartX);
+    panY = touchStartPanY + (e.clientY - touchStartY);
+    applyZoomTransform();
+  });
+
+  window.addEventListener('mouseup', () => {
+    mouseDown = false;
+  });
+
+  // Keyboard Navigation
+  window.addEventListener('keydown', (e) => {
+    if (!drawerBackdrop.classList.contains('hidden')) {
+      if (e.key === 'Escape') closeDrawer();
+      return;
+    }
+    if (!installModalBackdrop.classList.contains('hidden')) {
+      if (e.key === 'Escape') closeInstallModal();
+      return;
+    }
+
+    switch (e.key) {
+      case 'ArrowRight':
+      case 'd':
+      case 'D':
+      case ' ':
+        if (mode !== 'scroll') {
+          e.preventDefault();
+          nextPage();
+        }
+        break;
+      case 'ArrowLeft':
+      case 'a':
+      case 'A':
+        if (mode !== 'scroll') {
+          e.preventDefault();
+          prevPage();
+        }
+        break;
+      case 'Home':
+        e.preventDefault();
+        goToPage(1);
+        break;
+      case 'End':
+        e.preventDefault();
+        goToPage(TOTAL_PAGES);
+        break;
+      case 'm':
+      case 'M':
+        cycleMode();
+        break;
+      case 'f':
+      case 'F':
+        fullscreenBtn.click();
+        break;
+      case '+':
+      case '=':
+        setZoom(zoom + 0.35);
+        break;
+      case '-':
+        setZoom(zoom - 0.35);
+        break;
+      case '0':
+        resetZoom();
+        break;
+    }
+  });
+
+  // PWA Install Prompt
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredInstallPrompt = e;
+    nativeInstallSection.classList.remove('hidden');
+  });
+
+  triggerInstallBtn.addEventListener('click', async () => {
+    if (!deferredInstallPrompt) return;
+    deferredInstallPrompt.prompt();
+    const result = await deferredInstallPrompt.userChoice;
+    if (result.outcome === 'accepted') {
+      showToast('Aplicația a fost instalată!');
+      closeInstallModal();
+    }
+    deferredInstallPrompt = null;
+    nativeInstallSection.classList.add('hidden');
+  });
+
+  // Service Worker Registration (works on HTTPS & localhost; gracefully skipped on file://)
+  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+    navigator.serviceWorker
+      .register('./sw.js')
+      .then(() => navigator.serviceWorker.ready)
+      .then(() => {
+        offlineStatus.textContent = '✓ Mod offline activ — toate cele 12 pagini sunt salvate local.';
+        offlineStatus.classList.add('ready');
+      })
+      .catch(() => {
+        offlineStatus.textContent = 'Mod online activ (deschide prin HTTPS pentru instalare offline).';
+      });
+  } else {
+    offlineStatus.textContent = 'Deschis local. Publică folderul pe HTTPS (ex: GitHub Pages / Netlify) pentru instalare pe telefon.';
+  }
+
+  // Init
+  buildThumbnails();
+  render();
+  if (mode === 'scroll') {
+    requestAnimationFrame(() => scrollToPage(currentPage, 'auto'));
+  }
+})();

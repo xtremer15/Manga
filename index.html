@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover" />
+  <title>Diavolul și Economistul — Manga Reader</title>
+  <meta name="description" content="Citește manga Diavolul și Economistul (12 pagini) pe telefon sau desktop, online sau offline." />
+  <meta name="theme-color" content="#0b0c10" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Diavolul & Econ." />
+
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div id="app" class="app">
+    <!-- Top HUD -->
+    <header id="topBar" class="hud top-bar" aria-label="Bara de sus">
+      <div class="brand">
+        <span class="brand-title">Diavolul și Economistul</span>
+        <span id="pageBadge" class="page-badge">1 / 12</span>
+      </div>
+
+      <div class="toolbar">
+        <button id="modeBtn" class="icon-btn" type="button" title="Mod de citire (O pagină / Două pagini / Derulare)" aria-label="Schimbă modul de citire">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+          <span id="modeLabel" class="btn-label">Pagină</span>
+        </button>
+
+        <button id="gridBtn" class="icon-btn" type="button" title="Toate paginile" aria-label="Deschide lista de pagini">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="3" y="3" width="7" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/>
+            <rect x="14" y="3" width="7" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/>
+            <rect x="3" y="14" width="7" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/>
+            <rect x="14" y="14" width="7" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/>
+          </svg>
+          <span class="btn-label">Pagini</span>
+        </button>
+
+        <a id="pdfBtn" class="icon-btn" href="./Diavolul_Si_Economistul.pdf" download="Diavolul_Si_Economistul.pdf" title="Descarcă PDF" aria-label="Descarcă versiunea PDF">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 3v12m0 0l-4-4m4 4l4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <span class="btn-label">PDF</span>
+        </a>
+
+        <button id="installBtn" class="icon-btn" type="button" title="Instalează aplicația pe telefon" aria-label="Instalează aplicația">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="6" y="2" width="12" height="20" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/>
+            <line x1="10" y1="18" x2="14" y2="18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+          <span class="btn-label">Instalează</span>
+        </button>
+
+        <button id="fullscreenBtn" class="icon-btn hide-mobile" type="button" title="Ecran complet (F)" aria-label="Ecran complet">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Reader Area -->
+    <main id="reader" class="reader" tabindex="0" aria-label="Cititor manga">
+      <!-- Single / Spread Page Stage -->
+      <div id="pagedStage" class="paged-stage">
+        <div id="zoomContainer" class="zoom-container">
+          <div id="spreadWrapper" class="spread-wrapper">
+            <img id="pageImgPrimary" class="manga-page" alt="Pagina curentă" draggable="false" />
+            <img id="pageImgSecondary" class="manga-page hidden" alt="Pagina următoare" draggable="false" />
+          </div>
+        </div>
+
+        <!-- Subtle Tap / Click Navigation Zones -->
+        <div id="tapZones" class="tap-zones" aria-hidden="true">
+          <div class="tap-zone tap-prev" data-action="prev"></div>
+          <div class="tap-zone tap-center" data-action="toggle-hud"></div>
+          <div class="tap-zone tap-next" data-action="next"></div>
+        </div>
+      </div>
+
+      <!-- Vertical Scroll (Webtoon) Stage -->
+      <div id="scrollStage" class="scroll-stage hidden" aria-label="Mod derulare verticală"></div>
+    </main>
+
+    <!-- Bottom HUD -->
+    <footer id="bottomBar" class="hud bottom-bar" aria-label="Navigare pagini">
+      <div class="scrubber-row">
+        <span class="scrubber-end">1</span>
+        <input id="pageSlider" class="page-slider" type="range" min="1" max="12" value="1" aria-label="Selectează pagina" />
+        <span class="scrubber-end">12</span>
+      </div>
+
+      <div class="nav-row">
+        <button id="prevBtn" class="nav-btn" type="button" aria-label="Pagina anterioară">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M15 18l-6-6 6-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <span>Anterior</span>
+        </button>
+
+        <div class="center-controls">
+          <button id="zoomOutBtn" class="mini-btn" type="button" title="Micșorează" aria-label="Micșorează">−</button>
+          <button id="zoomResetBtn" class="mini-btn zoom-readout" type="button" title="Resetează zoom" aria-label="Resetează zoom">100%</button>
+          <button id="zoomInBtn" class="mini-btn" type="button" title="Mărește" aria-label="Mărește">+</button>
+        </div>
+
+        <button id="nextBtn" class="nav-btn nav-btn-primary" type="button" aria-label="Pagina următoare">
+          <span>Următor</span>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M9 18l6-6-6-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
+      </div>
+    </footer>
+
+    <!-- Thumbnail Drawer -->
+    <div id="drawerBackdrop" class="modal-backdrop hidden" aria-hidden="true">
+      <aside class="drawer" role="dialog" aria-modal="true" aria-labelledby="drawerTitle">
+        <div class="drawer-header">
+          <h2 id="drawerTitle">Pagini (12)</h2>
+          <button id="closeDrawerBtn" class="icon-btn" type="button" aria-label="Închide">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M6 6l12 12M18 6l-12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+            </svg>
+          </button>
+        </div>
+        <div id="thumbGrid" class="thumb-grid"></div>
+      </aside>
+    </div>
+
+    <!-- Install / Offline Help Modal -->
+    <div id="installModalBackdrop" class="modal-backdrop hidden" aria-hidden="true">
+      <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="installModalTitle">
+        <div class="drawer-header">
+          <h2 id="installModalTitle">Instalează pe telefon</h2>
+          <button id="closeInstallModalBtn" class="icon-btn" type="button" aria-label="Închide">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M6 6l12 12M18 6l-12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+            </svg>
+          </button>
+        </div>
+        <div class="modal-body">
+          <p id="offlineStatus" class="status-pill">Pregătire mod offline…</p>
+          <div id="nativeInstallSection" class="install-section hidden">
+            <p>Browserul tău suportă instalarea directă ca aplicație offline:</p>
+            <button id="triggerInstallBtn" class="nav-btn nav-btn-primary full-width" type="button">Instalează acum</button>
+          </div>
+          <div class="install-section">
+            <h3>iPhone / iPad (Safari)</h3>
+            <ol>
+              <li>Apasă butonul <strong>Share</strong> (pătratul cu săgeată în sus) din bara de jos.</li>
+              <li>Derulează și alege <strong>Add to Home Screen</strong> (Adaugă pe ecranul principal).</li>
+              <li>Deschide aplicația de pe ecran — toate cele 12 pagini funcționează și fără internet.</li>
+            </ol>
+          </div>
+          <div class="install-section">
+            <h3>Android (Chrome / Edge)</h3>
+            <ol>
+              <li>Apasă meniul <strong>⋮</strong> din dreapta sus.</li>
+              <li>Alege <strong>Install app</strong> sau <strong>Add to Home screen</strong>.</li>
+            </ol>
+          </div>
+          <div class="install-section">
+            <h3>Preferi PDF?</h3>
+            <p>Poți descărca oricând toate cele 12 pagini într-un singur fișier PDF:</p>
+            <a class="nav-btn full-width" href="./Diavolul_Si_Economistul.pdf" download="Diavolul_Si_Economistul.pdf">Descarcă Diavolul_Si_Economistul.pdf</a>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Subtle Toast -->
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  </div>
+
+  <script src="./app.js"></script>
+</body>
+</html>
